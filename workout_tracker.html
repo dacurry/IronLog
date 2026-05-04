@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IRON LOG — Personal Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;900&family=Barlow:wght@300;400;500&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --accent: #58a6ff;
+    --accent2: #f85149;
+    --text: #f0f6fc;
+    --muted: #8b949e;
+    --green: #3fb950;
+    --orange: #d29922;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Barlow', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID TEXTURE */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.12;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 0 16px 80px; }
+
+  /* HEADER */
+  header {
+    padding: 28px 0 20px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 28px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .logo {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 42px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    line-height: 1;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .logo span { color: var(--text); }
+  .header-meta {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 10px 20px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--muted);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* SECTION */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .card-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .badge-push { background: rgba(88,166,255,0.15); color: #79c0ff; border: 1px solid rgba(88,166,255,0.4); }
+  .badge-pull { background: rgba(163,113,247,0.15); color: #c9a7ff; border: 1px solid rgba(163,113,247,0.4); }
+  .badge-legs { background: rgba(248,81,73,0.15); color: #ff7b72; border: 1px solid rgba(248,81,73,0.4); }
+  .badge-upper { background: rgba(210,153,34,0.15); color: #e3b341; border: 1px solid rgba(210,153,34,0.4); }
+
+  /* TODAY'S WORKOUT LOG */
+  .workout-grid {
+    display: grid;
+    gap: 8px;
+  }
+
+  .exercise-row {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: center;
+  }
+  .exercise-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  .exercise-meta {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .progress-info {
+    text-align: right;
+  }
+  .current-target {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .next-target {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--green);
+    margin-top: 2px;
+  }
+  .progress-bar {
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  /* ADD WORKOUT FORM */
+  .form-grid {
+    display: grid;
+    gap: 14px;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+  }
+  input, select, textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-size: 15px;
+    padding: 10px 12px;
+    transition: border-color 0.15s;
+    width: 100%;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  select option { background: var(--bg); }
+
+  .btn {
+    padding: 12px 24px;
+    border-radius: 3px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #0d1117;
+  }
+  .btn-primary:hover { background: #79c0ff; }
+  .btn-secondary {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-secondary:hover { border-color: var(--text); color: var(--text); }
+  .btn-danger {
+    background: none;
+    border: 1px solid var(--accent2);
+    color: var(--accent2);
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+
+  /* SETS TABLE */
+  .sets-input { display: grid; gap: 8px; margin-top: 12px; }
+  .set-row {
+    display: grid;
+    grid-template-columns: 40px 1fr 1fr 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .set-num {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* HISTORY TABLE */
+  .history-table { width: 100%; border-collapse: collapse; }
+  .history-table th {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .history-table td {
+    font-size: 14px;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    vertical-align: middle;
+  }
+  .history-table tr:hover td { background: var(--surface2); }
+  .mono { font-family: 'Share Tech Mono', monospace; }
+  .status-done { color: var(--green); font-size: 11px; }
+  .status-pending { color: var(--accent); font-size: 11px; }
+
+  /* PROGRESSION RULES */
+  .rule-card {
+    background: var(--surface2);
+    border-left: 3px solid var(--accent);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border-radius: 0 3px 3px 0;
+  }
+  .rule-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .rule-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* STATS GRID */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .stat-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 14px;
+    text-align: center;
+  }
+  .stat-value {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 30px;
+    font-weight: 900;
+    color: var(--text);
+    line-height: 1;
+  }
+  .stat-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--accent);
+    color: var(--bg);
+    padding: 12px 20px;
+    border-radius: 3px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    transform: translateY(100px);
+    transition: transform 0.3s;
+    z-index: 1000;
+    text-transform: uppercase;
+  }
+  .toast.show { transform: translateY(0); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+  .text-muted { color: var(--muted); font-size: 13px; }
+  .flex { display: flex; gap: 10px; flex-wrap: wrap; }
+  .ml-auto { margin-left: auto; }
+
+  /* NEXT UP BANNER */
+  .next-banner {
+    background: linear-gradient(135deg, rgba(88,166,255,0.08), rgba(63,185,80,0.05));
+    border: 1px solid rgba(88,166,255,0.3);
+    border-radius: 4px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .next-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+  .next-day {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 600px) {
+    .logo { font-size: 32px; }
+    .set-row { grid-template-columns: 32px 1fr 1fr auto; }
+    .set-row .set-warmup { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div>
+      <div class="logo">Iron<span>Log</span></div>
+      <div class="text-muted" style="margin-top:4px; font-size:12px;">Personal Training Tracker</div>
+    </div>
+    <div class="header-meta" id="currentDateDisplay"></div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('dashboard')">Dashboard</button>
+    <button class="tab" onclick="switchTab('log')">Log Workout</button>
+    <button class="tab" onclick="switchTab('history')">History</button>
+    <button class="tab" onclick="switchTab('progress')">Progress</button>
+    <button class="tab" onclick="switchTab('program')">My Program</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="tab-dashboard" class="section active">
+    <div id="nextUpBanner" class="next-banner">
+      <div>
+        <div class="next-label">Next Workout</div>
+        <div id="nextDayName" class="next-day">—</div>
+      </div>
+      <div id="nextDayExercises" class="text-muted" style="font-size:13px;"></div>
+      <button class="btn btn-primary ml-auto" onclick="switchTab('log')">Log It →</button>
+    </div>
+
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Key Lifts — Current Status</div>
+      </div>
+      <div class="workout-grid" id="keyLiftsGrid"></div>
+    </div>
+  </div>
+
+  <!-- LOG WORKOUT -->
+  <div id="tab-log" class="section">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Log Workout</div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="logDate">
+          </div>
+          <div class="form-group">
+            <label>Day Type</label>
+            <select id="logDayType">
+              <option value="push">Push (Chest / Shoulder / Tri)</option>
+              <option value="pull">Pull (Back / Bi / Trap / Rear Delt)</option>
+              <option value="legs">Legs</option>
+              <option value="upper">Upper Body</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Cardio</label>
+            <select id="logCardio">
+              <option value="">No cardio</option>
+              <option value="interval-30">Interval 30 min</option>
+              <option value="steady-30">Steady State 30 min</option>
+              <option value="interval-20">Interval 20 min</option>
+              <option value="steady-20">Steady State 20 min</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="form-group">
+          <label>Exercise</label>
+          <div class="flex">
+            <select id="exerciseSelect" style="flex:1">
+              <option value="">— Select or type below —</option>
+            </select>
+          </div>
+          <input type="text" id="exerciseCustom" placeholder="Or type custom exercise name..." style="margin-top:8px;">
+        </div>
+
+        <div id="lastSessionInfo" style="display:none; padding: 10px 14px; background: var(--surface2); border-radius:3px; border-left: 3px solid var(--accent);">
+          <div style="font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--muted); margin-bottom:4px;">LAST SESSION</div>
+          <div id="lastSessionText" style="font-size:13px;"></div>
+          <div id="targetText" style="font-size:13px; color:var(--green); margin-top:4px;"></div>
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <label>Sets</label>
+            <button class="btn btn-secondary" onclick="addSetRow()" style="font-size:12px;padding:5px 12px;">+ Add Set</button>
+          </div>
+          <div style="display:grid; grid-template-columns: 40px 1fr 1fr 1fr auto; gap:8px; margin-bottom:6px;">
+            <span></span>
+            <label>Weight (lbs)</label>
+            <label>Reps</label>
+            <label>Warmup?</label>
+            <span></span>
+          </div>
+          <div class="sets-input" id="setsContainer">
+            <!-- Sets added dynamically -->
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea id="logNotes" rows="2" placeholder="Optional notes..."></textarea>
+        </div>
+
+        <div class="flex">
+          <button class="btn btn-secondary" onclick="clearLogForm()">Clear</button>
+          <button class="btn btn-primary" onclick="saveExercise()">Save Exercise</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div id="todayExercises">
+        <div class="card-title" style="margin-bottom:12px;">Today's Session</div>
+        <div id="todayExerciseList" class="text-muted">No exercises logged yet for this date.</div>
+      </div>
+
+      <div class="flex" style="margin-top:14px;">
+        <button class="btn btn-primary" onclick="finishWorkout()" style="width:100%;">Finish & Save Workout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="tab-history" class="section">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Workout History</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select id="historyFilter" onchange="renderHistory()" style="font-size:13px;padding:6px 10px;width:auto;">
+            <option value="all">All Days</option>
+            <option value="push">Push</option>
+            <option value="pull">Pull</option>
+            <option value="legs">Legs</option>
+            <option value="upper">Upper</option>
+          </select>
+        </div>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div id="tab-progress" class="section">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Exercise Progress Tracker</div>
+      </div>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label>Select Exercise</label>
+        <select id="progressExSelect" onchange="renderProgress()">
+          <option value="">— Choose exercise —</option>
+        </select>
+      </div>
+      <div id="progressChart"></div>
+    </div>
+  </div>
+
+  <!-- PROGRAM -->
+  <div id="tab-program" class="section">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">My Split</div>
+      <div class="rule-card">
+        <div class="rule-title">Rotation</div>
+        <div class="rule-text">Push → Pull → Legs → (repeat or Upper body day) → 2 days rest → back to Push. Every other day typical cadence.</div>
+      </div>
+      <div class="rule-card" style="border-left-color:#47aaff;">
+        <div class="rule-title" style="color:#47aaff;">Cardio Protocol</div>
+        <div class="rule-text">
+          <strong style="color:var(--text)">Push days:</strong> 30 min interval cardio<br>
+          <strong style="color:var(--text)">Pull days:</strong> 30 min steady state<br>
+          <strong style="color:var(--text)">Leg days:</strong> Sometimes 30 min steady state
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">Progression Rules</div>
+      <div class="rule-card">
+        <div class="rule-title">Step 1 — Hold Weight, Add Reps</div>
+        <div class="rule-text">
+          Once you hit your rep target for 2 weeks in a row (or 1 week if it felt easy), add 1 rep next session. Keep adding reps until you reach 15 reps for 3 sets.
+        </div>
+      </div>
+      <div class="rule-card">
+        <div class="rule-title">Step 2 — Add Weight at 15 Reps</div>
+        <div class="rule-text">
+          Once you can do <strong style="color:var(--accent)">3×15</strong> comfortably, increase the weight by <strong style="color:var(--accent)">5–10 lbs</strong> depending on the exercise and drop back to your starting rep range.
+        </div>
+      </div>
+      <div class="rule-card" style="border-left-color:var(--green);">
+        <div class="rule-title" style="color:var(--green);">Example — Back Squat</div>
+        <div class="rule-text">
+          Currently: <strong style="color:var(--text)">285 lbs × 3×11</strong><br>
+          Next goal: 285 lbs × 3×12 (hold for 2 sessions)<br>
+          Continue to 3×15, then jump to 290–295 lbs.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">Typical Exercises by Day</div>
+      <div style="display:grid; gap:10px;">
+        <div>
+          <span class="badge badge-push" style="margin-bottom:8px;display:inline-block;">Push</span>
+          <div class="text-muted" style="font-size:13px;">Incline Bench Press, Dumbbell Bench Press, Machine Fly, Cable Crossover Fly, Smith Machine Incline Press, Hammerstrength Shoulder Press, Cable Lateral Raise, Dumbbell Lateral Raise, Cable Rope Tricep Extension, EZ-Bar Overhead Tricep, Cable Tricep Pushdown, Dumbbell Skullcrusher</div>
+        </div>
+        <div>
+          <span class="badge badge-pull" style="margin-bottom:8px;display:inline-block;">Pull</span>
+          <div class="text-muted" style="font-size:13px;">Lat Pulldown, Bent Over Barbell Row, Cable Row, Dumbbell Row, Hammerstrength Iso Row, Barbell Shrug, Dumbbell Shrug, Cable Shrugs, Dumbbell Rear Delt Raise, Cable Face Pull, Hammer Curls, Barbell Curl, Incline Dumbbell Curl, Behind the Back Cable Bicep Curl, EZ-Bar Curl</div>
+        </div>
+        <div>
+          <span class="badge badge-legs" style="margin-bottom:8px;display:inline-block;">Legs</span>
+          <div class="text-muted" style="font-size:13px;">Back Squat, Single Leg Leg Extension, Single Leg Romanian Deadlift, Dumbbell Walking Lunge, Barbell Lunge, Dumbbell Bulgarian Split Squat, Glute Kickback Machine, Seated Leg Curl, Machine Hip Adductor, Machine Hip Abductor, Air Squats</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// DATA LAYER
+// ============================================================
+const STORAGE_KEY = 'ironlog_data_v1';
+
+// Pre-loaded historical data from your exports (key exercises only)
+const IMPORTED_HISTORY = [
+  // LEGS sessions
+  { date: '2026-01-24', type: 'legs', cardio: '', exercises: [
+    { name: 'Back Squat', sets: [{w:275,r:8,warmup:false},{w:275,r:8,warmup:false},{w:275,r:8,warmup:false}] }
+  ]},
+  { date: '2026-01-31', type: 'legs', cardio: '', exercises: [
+    { name: 'Back Squat', sets: [{w:260,r:9,warmup:false},{w:260,r:11,warmup:false},{w:260,r:11,warmup:false},{w:260,r:11,warmup:false}] }
+  ]},
+  { date: '2026-02-06', type: 'legs', cardio: '', exercises: [
+    { name: 'Back Squat', sets: [{w:265,r:9,warmup:false},{w:265,r:9,warmup:false},{w:265,r:9,warmup:false},{w:265,r:9,warmup:false}] }
+  ]},
+  { date: '2026-02-12', type: 'legs', cardio: '', exercises: [
+    { name: 'Back Squat', sets: [{w:265,r:9,warmup:false},{w:265,r:9,warmup:false},{w:265,r:9,warmup:false}] }
+  ]},
+  { date: '2026-02-25', type: 'legs', cardio: '', exercises: [
+    { name: 'Back Squat', sets: [{w:275,r:9,warmup:false},{w:275,r:9,warmup:false},{w:275,r:9,warmup:false}] }
+  ]},
+  { date: '2026-03-03', type: 'legs', cardio: '', exercises: [
+    { name: 'Back Squat', sets: [{w:275,r:10,warmup:false},{w:275,r:10,warmup:false},{w:275,r:9,warmup:false}] }
+  ]},
+  { date: '2026-03-14', type: 'legs', cardio: '', exercises: [
+    { name: 'Back Squat', sets: [{w:275,r:10,warmup:false},{w:275,r:10,warmup:false},{w:275,r:10,warmup:false}] }
+  ]},
+  { date: '2026-03-27', type: 'legs', cardio: '', exercises: [
+    { name: 'Back Squat', sets: [{w:280,r:10,warmup:false},{w:280,r:10,warmup:false},{w:280,r:10,warmup:false}] }
+  ]},
+  { date: '2026-04-05', type: 'legs', cardio: '', exercises: [
+    { name: 'Back Squat', sets: [{w:285,r:10,warmup:false},{w:285,r:10,warmup:false},{w:285,r:8,warmup:false}] }
+  ]},
+  { date: '2026-04-14', type: 'legs', cardio: '', exercises: [
+    { name: 'Back Squat', sets: [{w:285,r:10,warmup:false},{w:285,r:10,warmup:false},{w:285,r:10,warmup:false}] }
+  ]},
+  { date: '2026-04-24', type: 'legs', cardio: '', exercises: [
+    { name: 'Back Squat', sets: [{w:285,r:11,warmup:false},{w:285,r:11,warmup:false},{w:285,r:11,warmup:false}] }
+  ]},
+  { date: '2026-05-03', type: 'legs', cardio: 'steady-30', exercises: [
+    { name: 'Back Squat', sets: [{w:285,r:11,warmup:false},{w:285,r:11,warmup:false},{w:285,r:11,warmup:false}] },
+    { name: 'Single Leg Leg Extension', sets: [{w:50,r:12,warmup:false},{w:50,r:12,warmup:false},{w:50,r:15,warmup:false}] },
+    { name: 'Single Leg Romanian Deadlift', sets: [{w:40,r:12,warmup:false},{w:40,r:12,warmup:false},{w:40,r:12,warmup:false}] },
+    { name: 'Dumbbell Walking Lunge', sets: [{w:50,r:12,warmup:false},{w:50,r:12,warmup:false}] },
+    { name: 'Glute Kickback Machine', sets: [{w:80,r:12,warmup:false},{w:80,r:12,warmup:false}] },
+    { name: 'Seated Leg Curl', sets: [{w:130,r:12,warmup:false},{w:130,r:12,warmup:false}] },
+    { name: 'Machine Hip Adductor', sets: [{w:130,r:15,warmup:false},{w:130,r:15,warmup:false}] },
+    { name: 'Machine Hip Abductor', sets: [{w:130,r:15,warmup:false},{w:130,r:15,warmup:false}] }
+  ]},
+  // PULL sessions
+  { date: '2026-04-03', type: 'pull', cardio: 'steady-30', exercises: [
+    { name: 'Lat Pulldown', sets: [{w:210,r:10,warmup:false},{w:210,r:11,warmup:false},{w:210,r:10,warmup:false}] },
+    { name: 'Bent Over Barbell Row', sets: [{w:195,r:12,warmup:false},{w:195,r:12,warmup:false},{w:195,r:14,warmup:false},{w:195,r:12,warmup:false}] }
+  ]},
+  { date: '2026-04-12', type: 'pull', cardio: 'steady-30', exercises: [
+    { name: 'Lat Pulldown', sets: [{w:210,r:11,warmup:false},{w:210,r:13,warmup:false},{w:210,r:11,warmup:false}] },
+    { name: 'Cable Row', sets: [{w:180,r:12,warmup:false},{w:180,r:12,warmup:false},{w:180,r:13,warmup:false}] },
+    { name: 'Barbell Curl', sets: [{w:60,r:15,warmup:false},{w:60,r:12,warmup:false}] }
+  ]},
+  { date: '2026-04-16', type: 'pull', cardio: 'steady-30', exercises: [
+    { name: 'Lat Pulldown', sets: [{w:220,r:12,warmup:false},{w:220,r:12,warmup:false},{w:220,r:14,warmup:false}] }
+  ]},
+  { date: '2026-04-21', type: 'pull', cardio: 'steady-30', exercises: [
+    { name: 'Lat Pulldown', sets: [{w:225,r:10,warmup:false},{w:225,r:10,warmup:false},{w:225,r:10,warmup:false}] },
+    { name: 'Cable Row', sets: [{w:195,r:16,warmup:false},{w:195,r:13,warmup:false},{w:195,r:10,warmup:false},{w:195,r:10,warmup:false}] },
+    { name: 'Bent Over Barbell Row', sets: [{w:195,r:12,warmup:false},{w:195,r:12,warmup:false},{w:195,r:12,warmup:false},{w:195,r:15,warmup:false}] }
+  ]},
+  { date: '2026-05-01', type: 'pull', cardio: 'steady-30', exercises: [
+    { name: 'Lat Pulldown', sets: [{w:240,r:9,warmup:false},{w:240,r:10,warmup:false},{w:240,r:12,warmup:false}] },
+    { name: 'Cable Row', sets: [{w:180,r:12,warmup:false},{w:180,r:12,warmup:false},{w:180,r:12,warmup:false}] },
+    { name: 'Hammerstrength Iso Row', sets: [{w:180,r:10,warmup:false},{w:180,r:10,warmup:false},{w:180,r:10,warmup:false}] },
+    { name: 'Barbell Curl', sets: [{w:60,r:12,warmup:false}] },
+    { name: 'Hammer Curls', sets: [{w:40,r:12,warmup:false},{w:40,r:12,warmup:false}] }
+  ]},
+  // PUSH sessions
+  { date: '2026-04-02', type: 'push', cardio: 'interval-30', exercises: [
+    { name: 'Barbell Incline Bench Press', sets: [{w:190,r:7,warmup:false},{w:190,r:10,warmup:false},{w:190,r:10,warmup:false}] },
+    { name: 'Hammerstrength Shoulder Press', sets: [{w:70,r:10,warmup:false},{w:70,r:11,warmup:false},{w:70,r:11,warmup:false}] }
+  ]},
+  { date: '2026-04-10', type: 'push', cardio: 'interval-30', exercises: [
+    { name: 'Barbell Incline Bench Press', sets: [{w:190,r:9,warmup:false},{w:190,r:10,warmup:false},{w:190,r:10,warmup:false}] },
+    { name: 'Hammerstrength Shoulder Press', sets: [{w:70,r:11,warmup:false},{w:70,r:11,warmup:false},{w:70,r:11,warmup:false}] }
+  ]},
+  { date: '2026-04-19', type: 'push', cardio: 'interval-30', exercises: [
+    { name: 'Barbell Incline Bench Press', sets: [{w:225,r:3,warmup:false},{w:225,r:10,warmup:false},{w:225,r:10,warmup:false},{w:225,r:10,warmup:false}] },
+    { name: 'Hammerstrength Shoulder Press', sets: [{w:70,r:10,warmup:false},{w:70,r:12,warmup:false},{w:70,r:12,warmup:false}] }
+  ]},
+  { date: '2026-04-26', type: 'push', cardio: 'interval-30', exercises: [
+    { name: 'Incline Cable Chest Press', sets: [{w:80,r:12,warmup:false},{w:80,r:12,warmup:false},{w:80,r:12,warmup:false}] },
+    { name: 'Cable Rope Tricep Extension', sets: [{w:70,r:12,warmup:false},{w:70,r:12,warmup:false}] },
+    { name: 'Dumbbell Lateral Raise', sets: [{w:20,r:15,warmup:false},{w:20,r:15,warmup:false}] }
+  ]},
+  { date: '2026-04-30', type: 'push', cardio: 'interval-30', exercises: [
+    { name: 'Smith Machine Incline Bench Press', sets: [{w:180,r:6,warmup:false},{w:180,r:7,warmup:false},{w:180,r:15,warmup:false}] },
+    { name: 'Dumbbell Bench Press', sets: [{w:80,r:11,warmup:false},{w:80,r:11,warmup:false}] },
+    { name: 'Hammerstrength Shoulder Press', sets: [{w:70,r:12,warmup:false},{w:70,r:12,warmup:false},{w:70,r:12,warmup:false}] }
+  ]}
+];
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  // First time — seed with imported history
+  return { workouts: [...IMPORTED_HISTORY], setupDone: true };
+}
+
+function saveData(data) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
+}
+
+let db = loadData();
+
+// ============================================================
+// EXERCISE LIST
+// ============================================================
+const ALL_EXERCISES = [
+  'Back Squat','Single Leg Leg Extension','Single Leg Romanian Deadlift',
+  'Dumbbell Walking Lunge','Barbell Lunge','Dumbbell Bulgarian Split Squat',
+  'Glute Kickback Machine','Seated Leg Curl','Machine Hip Adductor','Machine Hip Abductor',
+  'Air Squats','Leg Extension',
+  'Barbell Incline Bench Press','Smith Machine Incline Bench Press','Dumbbell Bench Press',
+  'Incline Dumbbell Squeeze Press','Machine Fly','Cable Crossover Incline Bench Fly',
+  'Incline Cable Chest Press','Cable Crossover',
+  'Hammerstrength Shoulder Press','Dumbbell Lateral Raise','Cable Lateral Raise','Upright Row',
+  'Cable Rope Tricep Extension','Cable Tricep Pushdown','EZ-Bar Overhead Tricep Extension',
+  'Cable Rope Overhead Triceps Extension','Cable One Arm Underhand Tricep Extension',
+  'Single Arm Dumbbell Tricep Extension','Dumbbell Skullcrusher','EZ Bar PJR Pull Over',
+  'Lat Pulldown','Reverse Grip Pull Down','Cable Crossover Lat Pulldown',
+  'Bent Over Barbell Row','Dumbbell Row','Cable Row','Hammerstrength Iso Row',
+  'Straight-Arm Pulldown','Seated Wide-Grip Row',
+  'Barbell Shrug','Dumbbell Shrug','Smith Machine Shrug','Cable Shrugs',
+  'Dumbbell Rear Delt Raise','Cable Face Pull',
+  'Hammer Curls','Barbell Curl','Dumbbell Bicep Curl','Incline Dumbbell Curl',
+  'Behind the Back Cable Bicep Curl','EZ-Bar Curl','Cable Bicep Curl',
+  'Decline Sit Up','Decline Russian Twists',
+  'Walking - Treadmill','Elliptical'
+].sort();
+
+function populateExerciseSelects() {
+  const selects = ['exerciseSelect', 'progressExSelect'];
+  selects.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const first = sel.options[0];
+    sel.innerHTML = '';
+    sel.appendChild(first);
+    ALL_EXERCISES.forEach(ex => {
+      const opt = document.createElement('option');
+      opt.value = ex;
+      opt.textContent = ex;
+      sel.appendChild(opt);
+    });
+  });
+}
+
+// ============================================================
+// PROGRESSION LOGIC
+// ============================================================
+function getExerciseHistory(name) {
+  const sessions = [];
+  db.workouts.forEach(w => {
+    w.exercises && w.exercises.forEach(ex => {
+      if (ex.name === name) {
+        const workingSets = ex.sets.filter(s => !s.warmup);
+        if (workingSets.length > 0) {
+          const maxW = Math.max(...workingSets.map(s => s.w));
+          const reps = workingSets.filter(s => s.w === maxW).map(s => s.r);
+          sessions.push({ date: w.date, weight: maxW, reps, sets: workingSets });
+        }
+      }
+    });
+  });
+  return sessions.sort((a,b) => a.date.localeCompare(b.date));
+}
+
+function getProgression(name) {
+  const hist = getExerciseHistory(name);
+  if (!hist.length) return null;
+  const last = hist[hist.length - 1];
+  const secondLast = hist.length > 1 ? hist[hist.length - 2] : null;
+
+  const lastReps = last.reps;
+  const minReps = Math.min(...lastReps);
+  const setsCount = lastReps.length;
+
+  // Determine if same weight/reps as previous session
+  let sameAsPrev = false;
+  if (secondLast) {
+    const sameWeight = Math.abs(secondLast.weight - last.weight) < 2;
+    const sameReps = secondLast.reps.length === lastReps.length && 
+      secondLast.reps.every((r,i) => r === lastReps[i]);
+    sameAsPrev = sameWeight && sameReps;
+  }
+
+  let nextTarget = '';
+  let status = '';
+
+  if (minReps >= 15) {
+    // Ready to add weight
+    const addLbs = last.weight >= 200 ? 10 : 5;
+    nextTarget = `Add weight → ${last.weight + addLbs} lbs × ${setsCount}×10-12`;
+    status = '🏋️ READY TO ADD WEIGHT';
+  } else if (sameAsPrev) {
+    // Same as last time — progress reps
+    nextTarget = `Target: ${last.weight} lbs × ${setsCount}×${minReps + 1}`;
+    status = '→ Add 1 rep next session';
+  } else {
+    nextTarget = `Target: ${last.weight} lbs × ${setsCount}×${minReps} (hold or +1)`;
+    status = 'Hold or add 1 rep';
+  }
+
+  return { last, secondLast, sameAsPrev, nextTarget, status, minReps };
+}
+
+// ============================================================
+// KEY LIFTS CONFIG
+// ============================================================
+const KEY_LIFTS = [
+  { name: 'Back Squat', type: 'legs' },
+  { name: 'Barbell Incline Bench Press', type: 'push' },
+  { name: 'Hammerstrength Shoulder Press', type: 'push' },
+  { name: 'Lat Pulldown', type: 'pull' },
+  { name: 'Bent Over Barbell Row', type: 'pull' },
+  { name: 'Cable Row', type: 'pull' },
+  { name: 'Dumbbell Bench Press', type: 'push' },
+  { name: 'Hammer Curls', type: 'pull' }
+];
+
+// ============================================================
+// RENDER FUNCTIONS
+// ============================================================
+function renderDashboard() {
+  // Stats
+  const allWorkouts = db.workouts.filter(w => w.finished !== false);
+  const statsGrid = document.getElementById('statsGrid');
+  const totalVol = db.workouts.reduce((sum, w) => {
+    if (!w.exercises) return sum;
+    return sum + w.exercises.reduce((es, ex) => {
+      return es + ex.sets.filter(s=>!s.warmup).reduce((ss, s) => ss + (s.w * s.r), 0);
+    }, 0);
+  }, 0);
+
+  statsGrid.innerHTML = `
+    <div class="stat-box">
+      <div class="stat-value">${db.workouts.length}</div>
+      <div class="stat-label">Workouts Logged</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value">${db.workouts.filter(w=>w.type==='legs').length}</div>
+      <div class="stat-label">Leg Days</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value">${db.workouts.filter(w=>w.type==='push').length}</div>
+      <div class="stat-label">Push Days</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value">${db.workouts.filter(w=>w.type==='pull').length}</div>
+      <div class="stat-label">Pull Days</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value">${Math.round(totalVol/1000)}K</div>
+      <div class="stat-label">Total Volume (lbs)</div>
+    </div>
+  `;
+
+  // Next workout
+  const lastWorkout = db.workouts.sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const typeOrder = ['push','pull','legs','upper'];
+  let nextType = 'push';
+  if (lastWorkout) {
+    const idx = typeOrder.indexOf(lastWorkout.type);
+    nextType = typeOrder[(idx + 1) % typeOrder.length];
+  }
+  const dayNames = { push: 'Push Day', pull: 'Pull Day', legs: 'Leg Day', upper: 'Upper Body' };
+  const dayHints = {
+    push: 'Chest · Shoulder · Tri — Interval Cardio',
+    pull: 'Back · Bi · Trap · Rear Delt — Steady State Cardio',
+    legs: 'Quads · Hams · Glutes — Optional Steady State',
+    upper: 'Full Upper Body'
+  };
+  document.getElementById('nextDayName').textContent = dayNames[nextType] || 'Push Day';
+  document.getElementById('nextDayExercises').textContent = dayHints[nextType] || '';
+
+  // Key lifts
+  const grid = document.getElementById('keyLiftsGrid');
+  grid.innerHTML = '';
+  KEY_LIFTS.forEach(lift => {
+    const prog = getProgression(lift.name);
+    const badgeClass = `badge-${lift.type}`;
+    const typeLabel = lift.type.charAt(0).toUpperCase() + lift.type.slice(1);
+
+    if (!prog) {
+      grid.innerHTML += `
+        <div class="exercise-row">
+          <div>
+            <div class="exercise-name">${lift.name}</div>
+            <div class="exercise-meta">No data yet</div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    const { last, nextTarget, minReps } = prog;
+    const pct = Math.round(((minReps - 8) / (15 - 8)) * 100);
+    const clampedPct = Math.max(0, Math.min(100, pct));
+    const setsDisplay = last.reps.join('-');
+
+    grid.innerHTML += `
+      <div class="exercise-row">
+        <div style="min-width:0;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <div class="exercise-name">${lift.name}</div>
+            <span class="badge ${badgeClass}">${typeLabel}</span>
+          </div>
+          <div class="exercise-meta">${last.date} · Last: ${last.weight} lbs × [${setsDisplay}] reps</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${clampedPct}%"></div></div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--green);margin-top:4px;">${nextTarget}</div>
+        </div>
+        <div class="progress-info">
+          <div class="current-target">${last.weight}</div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);">lbs</div>
+        </div>
+      </div>`;
+  });
+}
+
+// ============================================================
+// LOG WORKOUT
+// ============================================================
+let currentSets = [];
+let currentDateExercises = [];
+
+function initLogForm() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('logDate').value = today;
+  currentSets = [{w:'', r:'', warmup:false}];
+  currentDateExercises = [];
+  renderSets();
+  renderTodayExercises();
+}
+
+function addSetRow() {
+  currentSets.push({w:'', r:'', warmup:false});
+  renderSets();
+}
+
+function removeSetRow(i) {
+  currentSets.splice(i, 1);
+  renderSets();
+}
+
+function renderSets() {
+  const container = document.getElementById('setsContainer');
+  container.innerHTML = '';
+  currentSets.forEach((s, i) => {
+    const row = document.createElement('div');
+    row.className = 'set-row';
+    row.innerHTML = `
+      <div class="set-num">S${i+1}</div>
+      <input type="number" placeholder="lbs" value="${s.w}" step="5" oninput="currentSets[${i}].w=parseFloat(this.value)||''" style="text-align:center;">
+      <input type="number" placeholder="reps" value="${s.r}" oninput="currentSets[${i}].r=parseInt(this.value)||''" style="text-align:center;">
+      <select class="set-warmup" onchange="currentSets[${i}].warmup=this.value==='1'">
+        <option value="0" ${!s.warmup?'selected':''}>Working</option>
+        <option value="1" ${s.warmup?'selected':''}>Warmup</option>
+      </select>
+      <button class="btn btn-danger" onclick="removeSetRow(${i})">✕</button>
+    `;
+    container.appendChild(row);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  populateExerciseSelects();
+  initLogForm();
+  renderDashboard();
+  renderHistory();
+
+  document.getElementById('exerciseSelect').addEventListener('change', function() {
+    if (this.value) document.getElementById('exerciseCustom').value = '';
+    showLastSession(this.value || document.getElementById('exerciseCustom').value);
+  });
+  document.getElementById('exerciseCustom').addEventListener('input', function() {
+    if (this.value) document.getElementById('exerciseSelect').value = '';
+    showLastSession(this.value);
+  });
+
+  const now = new Date();
+  document.getElementById('currentDateDisplay').innerHTML =
+    `${now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}<br>` +
+    `<span style="color:var(--accent)">Version 1.0 — Iron Log</span>`;
+});
+
+function showLastSession(name) {
+  if (!name) { document.getElementById('lastSessionInfo').style.display='none'; return; }
+  const prog = getProgression(name);
+  const info = document.getElementById('lastSessionInfo');
+  if (!prog) { info.style.display='none'; return; }
+  info.style.display='block';
+  const { last, nextTarget, status } = prog;
+  document.getElementById('lastSessionText').textContent =
+    `${last.date} · ${last.weight} lbs · Sets: [${last.reps.join(', ')}] reps`;
+  document.getElementById('targetText').textContent = `🎯 ${nextTarget}`;
+}
+
+function saveExercise() {
+  const name = document.getElementById('exerciseCustom').value.trim() ||
+               document.getElementById('exerciseSelect').value;
+  if (!name) { showToast('Select an exercise!'); return; }
+  const validSets = currentSets.filter(s => s.w !== '' && s.r !== '');
+  if (!validSets.length) { showToast('Add at least one set!'); return; }
+
+  currentDateExercises.push({ name, sets: validSets });
+  renderTodayExercises();
+
+  // Reset exercise fields but keep date/type
+  document.getElementById('exerciseSelect').value = '';
+  document.getElementById('exerciseCustom').value = '';
+  document.getElementById('lastSessionInfo').style.display = 'none';
+  currentSets = [{w:'', r:'', warmup:false}];
+  renderSets();
+  showToast(`${name} saved!`);
+}
+
+function renderTodayExercises() {
+  const container = document.getElementById('todayExerciseList');
+  if (!currentDateExercises.length) {
+    container.innerHTML = '<span class="text-muted">No exercises logged yet for this date.</span>';
+    return;
+  }
+  container.innerHTML = currentDateExercises.map((ex, i) => `
+    <div class="exercise-row" style="margin-bottom:8px;">
+      <div>
+        <div class="exercise-name">${ex.name}</div>
+        <div class="exercise-meta">
+          ${ex.sets.filter(s=>!s.warmup).map(s=>`${s.w}×${s.r}`).join(' · ')}
+          ${ex.sets.some(s=>s.warmup) ? ` <span style="color:var(--muted)">(+warmup)</span>` : ''}
+        </div>
+      </div>
+      <button class="btn btn-danger" onclick="removeExercise(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+function removeExercise(i) {
+  currentDateExercises.splice(i, 1);
+  renderTodayExercises();
+}
+
+function finishWorkout() {
+  if (!currentDateExercises.length) { showToast('Log at least one exercise!'); return; }
+  const date = document.getElementById('logDate').value;
+  const type = document.getElementById('logDayType').value;
+  const cardio = document.getElementById('logCardio').value;
+
+  // Remove existing workout for same date if any
+  db.workouts = db.workouts.filter(w => w.date !== date);
+  db.workouts.push({ date, type, cardio, exercises: currentDateExercises, finished: true });
+  saveData(db);
+
+  currentDateExercises = [];
+  renderTodayExercises();
+  renderDashboard();
+  renderHistory();
+  showToast('Workout saved! 💪');
+  setTimeout(() => switchTab('dashboard'), 1200);
+}
+
+function clearLogForm() {
+  currentSets = [{w:'', r:'', warmup:false}];
+  currentDateExercises = [];
+  renderSets();
+  renderTodayExercises();
+  document.getElementById('exerciseSelect').value = '';
+  document.getElementById('exerciseCustom').value = '';
+  document.getElementById('lastSessionInfo').style.display='none';
+}
+
+// ============================================================
+// HISTORY
+// ============================================================
+function renderHistory() {
+  const filter = document.getElementById('historyFilter')?.value || 'all';
+  const container = document.getElementById('historyList');
+  const sorted = [...db.workouts].sort((a,b) => b.date.localeCompare(a.date));
+  const filtered = filter === 'all' ? sorted : sorted.filter(w => w.type === filter);
+
+  if (!filtered.length) { container.innerHTML = '<div class="text-muted">No workouts logged yet.</div>'; return; }
+
+  const dayLabels = { push:'Push', pull:'Pull', legs:'Legs', upper:'Upper', other:'Other' };
+  const cardioLabels = { 'interval-30':'Interval 30min', 'steady-30':'Steady State 30min', 'interval-20':'Interval 20min', 'steady-20':'Steady State 20min' };
+
+  container.innerHTML = filtered.map(w => {
+    const exercises = (w.exercises || []).map(ex => {
+      const working = ex.sets.filter(s=>!s.warmup);
+      const maxW = working.length ? Math.max(...working.map(s=>s.w)) : 0;
+      return `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+        <span style="font-size:13px;">${ex.name}</span>
+        <span class="mono" style="font-size:12px;color:var(--muted);">${working.map(s=>`${s.w}×${s.r}`).join(' · ')}</span>
+      </div>`;
+    }).join('');
+
+    return `
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-header" style="margin-bottom:10px;">
+          <div>
+            <span class="badge badge-${w.type || 'push'}" style="margin-right:8px;">${dayLabels[w.type]||'—'}</span>
+            <span style="font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;">${w.date}</span>
+          </div>
+          ${w.cardio ? `<span style="font-size:12px;color:var(--muted);">🏃 ${cardioLabels[w.cardio]||w.cardio}</span>` : ''}
+        </div>
+        ${exercises || '<div class="text-muted" style="font-size:13px;">No exercise detail</div>'}
+      </div>
+    `;
+  }).join('');
+}
+
+// ============================================================
+// PROGRESS CHART
+// ============================================================
+function renderProgress() {
+  const name = document.getElementById('progressExSelect').value;
+  const container = document.getElementById('progressChart');
+  if (!name) { container.innerHTML = '<div class="text-muted">Select an exercise to see progress.</div>'; return; }
+
+  const hist = getExerciseHistory(name);
+  if (!hist.length) { container.innerHTML = '<div class="text-muted">No data for this exercise yet.</div>'; return; }
+
+  const maxWeight = Math.max(...hist.map(s=>s.weight));
+  const minWeight = Math.min(...hist.map(s=>s.weight));
+  const range = maxWeight - minWeight || 10;
+
+  const chartH = 160;
+  const bars = hist.map((s, i) => {
+    const pct = ((s.weight - minWeight) / range);
+    const barH = Math.max(20, Math.round(pct * (chartH - 40)) + 40);
+    const minR = Math.min(...s.reps);
+    const isLast = i === hist.length - 1;
+    return `
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:40px;">
+        <div class="mono" style="font-size:9px;color:${isLast?'var(--accent)':'var(--muted)'};">${s.weight}</div>
+        <div style="width:100%;background:${isLast?'var(--accent)':'var(--surface2)'};border:1px solid ${isLast?'var(--accent)':'var(--border)'};height:${barH}px;border-radius:2px 2px 0 0;transition:height 0.4s;display:flex;align-items:flex-start;justify-content:center;padding-top:4px;">
+          <span class="mono" style="font-size:8px;color:${isLast?'var(--bg)':'var(--muted)'};">${minR}r</span>
+        </div>
+        <div class="mono" style="font-size:8px;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg);height:40px;">${s.date.slice(5)}</div>
+      </div>`;
+  }).join('');
+
+  const prog = getProgression(name);
+
+  container.innerHTML = `
+    <div style="display:flex;gap:4px;align-items:flex-end;height:${chartH+60}px;overflow-x:auto;padding-bottom:4px;">
+      ${bars}
+    </div>
+    ${prog ? `
+    <div style="margin-top:16px;padding:12px 14px;background:var(--surface2);border-radius:3px;border-left:3px solid var(--green);">
+      <div class="mono" style="font-size:10px;color:var(--muted);margin-bottom:4px;">NEXT TARGET</div>
+      <div style="font-size:14px;color:var(--green);">${prog.nextTarget}</div>
+    </div>` : ''}
+  `;
+}
+
+// ============================================================
+// TABS & UTILS
+// ============================================================
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const tabs = ['dashboard','log','history','progress','program'];
+    t.classList.toggle('active', tabs[i] === name);
+  });
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name === 'history') renderHistory();
+  if (name === 'dashboard') renderDashboard();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
